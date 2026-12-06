@@ -1,3 +1,5 @@
+import noUiSlider from '../node_modules/nouislider/dist/nouislider.mjs';
+
 const uploadForm = document.querySelector('.img-upload__form');
 const uploadInput = uploadForm.querySelector('.img-upload__input');
 const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
@@ -5,6 +7,128 @@ const cancelButton = uploadForm.querySelector('.img-upload__cancel');
 const body = document.body;
 const hashtagsInput = uploadForm.querySelector('.text__hashtags');
 const descriptionInput = uploadForm.querySelector('.text__description');
+const scaleSmallerButton = uploadForm.querySelector('.scale__control--smaller');
+const scaleBiggerButton = uploadForm.querySelector('.scale__control--bigger');
+const scaleValueInput = uploadForm.querySelector('.scale__control--value');
+const previewImage = uploadForm.querySelector('.img-upload__preview img');
+const effectsList = uploadForm.querySelector('.effects__list');
+const effectLevel = uploadForm.querySelector('.effect-level');
+const effectLevelValue = uploadForm.querySelector('.effect-level__value');
+const effectLevelSlider = uploadForm.querySelector('.effect-level__slider');
+
+const EFFECTS = {
+  none: {
+    style: 'none',
+    min: 0,
+    max: 1,
+    step: 0.1
+  },
+  chrome: {
+    style: 'grayscale',
+    min: 0,
+    max: 1,
+    step: 0.1
+  },
+  sepia: {
+    style: 'sepia',
+    min: 0,
+    max: 1,
+    step: 0.1
+  },
+  marvin: {
+    style: 'invert',
+    min: 0,
+    max: 100,
+    step: 1,
+    unit: '%'
+  },
+  phobos: {
+    style: 'blur',
+    min: 0,
+    max: 3,
+    step: 0.1,
+    unit: 'px'
+  },
+  heat: {
+    style: 'brightness',
+    min: 1,
+    max: 3,
+    step: 0.1
+  }
+};
+
+noUiSlider.create(effectLevelSlider, {
+  range: {
+    min: 0,
+    max: 1
+  },
+  start: 1,
+  step: 0.1,
+  connect: 'lower'
+});
+
+const applyEffect = () => {
+  const selectedEffect = uploadForm.querySelector('.effects__radio:checked').value;
+  const effect = EFFECTS[selectedEffect];
+
+  if (selectedEffect === 'none') {
+    previewImage.style.filter = 'none';
+    effectLevel.classList.add('hidden');
+    effectLevelValue.value = '';
+    return;
+  }
+
+  effectLevel.classList.remove('hidden');
+
+  const value = effect.max;
+  effectLevelValue.value = value;
+  previewImage.style.filter = `${effect.style}(${value}${effect.unit || ''})`;
+
+  effectLevelSlider.noUiSlider.updateOptions({
+    range: {
+      min: effect.min,
+      max: effect.max
+    },
+    step: effect.step
+  });
+
+  effectLevelSlider.noUiSlider.set(effect.max);
+};
+
+effectLevelSlider.noUiSlider.on('update', (values, handle) => {
+  const selectedEffect = uploadForm.querySelector('.effects__radio:checked').value;
+
+  if (selectedEffect === 'none') {
+    return;
+  }
+
+  const effect = EFFECTS[selectedEffect];
+  const value = Number(values[handle]);
+
+  effectLevelValue.value = value;
+  previewImage.style.filter = `${effect.style}(${value}${effect.unit || ''})`;
+});
+
+const SCALE_STEP = 25;
+const MIN_SCALE = 25;
+const MAX_SCALE = 100;
+
+let currentScale = parseInt(scaleValueInput.value, 10);
+
+const updateScale = () => {
+  scaleValueInput.value = `${currentScale}%`;
+  previewImage.style.transform = `scale(${currentScale / 100})`;
+};
+
+const onScaleSmallerButtonClick = () => {
+  currentScale = Math.max(MIN_SCALE, currentScale - SCALE_STEP);
+  updateScale();
+};
+
+const onScaleBiggerButtonClick = () => {
+  currentScale = Math.min(MAX_SCALE, currentScale + SCALE_STEP);
+  updateScale();
+};
 
 const pristine = new Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
@@ -68,6 +192,17 @@ function closeUploadForm() {
   uploadOverlay.classList.add('hidden');
   body.classList.remove('modal-open');
   uploadForm.reset();
+
+  currentScale = 55;
+  updateScale();
+
+  previewImage.style.filter = 'none';
+  effectLevel.classList.add('hidden');
+  effectLevelSlider.noUiSlider.set(1);
+  effectLevelValue.value = '';
+
+  pristine.reset();
+
   document.removeEventListener('keydown', onDocumentKeydown);
 }
 
@@ -89,6 +224,9 @@ function onCancelButtonClick() {
 
 uploadInput.addEventListener('change', openUploadForm);
 cancelButton.addEventListener('click', onCancelButtonClick);
+scaleSmallerButton.addEventListener('click', onScaleSmallerButtonClick);
+scaleBiggerButton.addEventListener('click', onScaleBiggerButtonClick);
+effectsList.addEventListener('change', applyEffect);
 
 hashtagsInput.addEventListener('keydown', (evt) => {
   evt.stopPropagation();
