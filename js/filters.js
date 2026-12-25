@@ -8,7 +8,13 @@ const RANDOM_PHOTOS_COUNT = 10;
 const RERENDER_DELAY = 500;
 
 const getRandomPhotos = (photos) => {
-  const shuffledPhotos = [...photos].sort(() => Math.random() - 0.5);
+  const shuffledPhotos = [...photos];
+
+  for (let i = shuffledPhotos.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledPhotos[i], shuffledPhotos[j]] = [shuffledPhotos[j], shuffledPhotos[i]];
+  }
+
   return shuffledPhotos.slice(0, RANDOM_PHOTOS_COUNT);
 };
 
