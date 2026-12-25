@@ -15,6 +15,8 @@ const scaleSmallerButton = uploadForm.querySelector('.scale__control--smaller');
 const scaleBiggerButton = uploadForm.querySelector('.scale__control--bigger');
 const scaleValueInput = uploadForm.querySelector('.scale__control--value');
 const previewImage = uploadForm.querySelector('.img-upload__preview img');
+const DEFAULT_PREVIEW_IMAGE = previewImage.src;
+let previewImageUrl = null;
 const effectsList = uploadForm.querySelector('.effects__list');
 const effectLevel = uploadForm.querySelector('.effect-level');
 const effectLevelValue = uploadForm.querySelector('.effect-level__value');
@@ -196,6 +198,12 @@ function closeUploadForm() {
   uploadOverlay.classList.add('hidden');
   body.classList.remove('modal-open');
   uploadForm.reset();
+  if (previewImageUrl) {
+    URL.revokeObjectURL(previewImageUrl);
+    previewImageUrl = null;
+  }
+
+  previewImage.src = DEFAULT_PREVIEW_IMAGE;
 
   currentScale = 100;
   updateScale();
@@ -261,11 +269,26 @@ function openUploadForm() {
   document.addEventListener('keydown', onDocumentKeydown);
 }
 
+function onFileInputChange() {
+  const file = uploadInput.files[0];
+
+  if (file) {
+    if (previewImageUrl) {
+      URL.revokeObjectURL(previewImageUrl);
+    }
+
+    previewImageUrl = URL.createObjectURL(file);
+    previewImage.src = previewImageUrl;
+
+    openUploadForm();
+  }
+}
+
 function onCancelButtonClick() {
   closeUploadForm();
 }
 
-uploadInput.addEventListener('change', openUploadForm);
+uploadInput.addEventListener('change', onFileInputChange);
 cancelButton.addEventListener('click', onCancelButtonClick);
 scaleSmallerButton.addEventListener('click', onScaleSmallerButtonClick);
 scaleBiggerButton.addEventListener('click', onScaleBiggerButtonClick);
