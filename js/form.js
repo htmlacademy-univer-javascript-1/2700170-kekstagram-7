@@ -1,9 +1,13 @@
 import noUiSlider from '../node_modules/nouislider/dist/nouislider.mjs';
+import { sendData } from './api.js';
 
 const uploadForm = document.querySelector('.img-upload__form');
 const uploadInput = uploadForm.querySelector('.img-upload__input');
 const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
 const cancelButton = uploadForm.querySelector('.img-upload__cancel');
+const submitButton = uploadForm.querySelector('.img-upload__submit');
+const successTemplate = document.querySelector('#success');
+const errorTemplate = document.querySelector('#error');
 const body = document.body;
 const hashtagsInput = uploadForm.querySelector('.text__hashtags');
 const descriptionInput = uploadForm.querySelector('.text__description');
@@ -193,7 +197,7 @@ function closeUploadForm() {
   body.classList.remove('modal-open');
   uploadForm.reset();
 
-  currentScale = 55;
+  currentScale = 100;
   updateScale();
 
   previewImage.style.filter = 'none';
@@ -206,8 +210,47 @@ function closeUploadForm() {
   document.removeEventListener('keydown', onDocumentKeydown);
 }
 
+function blockSubmitButton() {
+  submitButton.disabled = true;
+  submitButton.textContent = 'Отправляю...';
+}
+
+function unblockSubmitButton() {
+  submitButton.disabled = false;
+  submitButton.textContent = 'Опубликовать';
+}
+
+function showMessage(template) {
+  const messageElement = template.content.cloneNode(true);
+  const message = messageElement.querySelector('section');
+  const messageInner = message.querySelector('div');
+  const messageButton = message.querySelector('button');
+
+  const closeMessage = () => {
+    message.remove();
+    document.removeEventListener('keydown', onMessageKeydown);
+  };
+
+  function onMessageKeydown(evt) {
+    if (evt.key === 'Escape') {
+      closeMessage();
+    }
+  }
+
+  messageButton.addEventListener('click', closeMessage);
+
+  message.addEventListener('click', (evt) => {
+    if (!messageInner.contains(evt.target)) {
+      closeMessage();
+    }
+  });
+
+  document.addEventListener('keydown', onMessageKeydown);
+  document.body.append(message);
+}
+
 function onDocumentKeydown(evt) {
-  if (evt.key === 'Escape') {
+  if (evt.key === 'Escape' && !document.querySelector('.error, .success')) {
     closeUploadForm();
   }
 }
@@ -237,11 +280,27 @@ descriptionInput.addEventListener('keydown', (evt) => {
 });
 
 uploadForm.addEventListener('submit', (evt) => {
+  evt.preventDefault();
+
   const isValid = pristine.validate();
 
   if (!isValid) {
-    evt.preventDefault();
+    return;
   }
+
+  blockSubmitButton();
+
+  sendData(new FormData(uploadForm))
+    .then(() => {
+      closeUploadForm();
+      showMessage(successTemplate);
+    })
+    .catch(() => {
+      showMessage(errorTemplate);
+    })
+    .finally(() => {
+      unblockSubmitButton();
+    });
 });
 
 
